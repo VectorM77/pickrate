@@ -224,6 +224,9 @@
   .trend-range-btn { background: none; border: 1px solid var(--border); border-radius: 6px; color: var(--muted); font-family: 'DM Mono', monospace; font-size: 10px; padding: 3px 8px; cursor: pointer; }
   .trend-range-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(var(--accent-rgb),0.08); }
   /* Calendar heatmap */
+  /* Opposite diagonal to leave-day shading; preserves the performance color. */
+  .notes-hatch { position: relative; }
+  .notes-hatch::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 1; background: repeating-linear-gradient(-45deg, transparent 0 5px, rgba(0,0,0,0.30) 5px 6px, rgba(255,255,255,0.42) 6px 8px, transparent 8px 11px); }
   .cal-month { margin-bottom: 14px; }
   .cal-month-label { font-family: 'Bebas Neue', sans-serif; font-size: 13px; letter-spacing: 1px; color: var(--muted); margin-bottom: 6px; }
   .cal-dow-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-bottom: 3px; }
@@ -633,6 +636,8 @@
         <div style="display:flex;align-items:center;gap:4px"><div style="width:12px;height:12px;background:var(--accent);border-radius:2px;opacity:0.8"></div><span style="font-family:DM Mono,monospace;font-size:9px;color:var(--muted)">CLOSE (136+)</span></div>
         <div style="display:flex;align-items:center;gap:4px"><div style="width:12px;height:12px;background:var(--warn);border-radius:2px;opacity:0.8"></div><span style="font-family:DM Mono,monospace;font-size:9px;color:var(--muted)">BELOW TARGET</span></div>
         <div style="display:flex;align-items:center;gap:4px"><div style="width:12px;height:12px;background:var(--border);border-radius:2px"></div><span style="font-family:DM Mono,monospace;font-size:9px;color:var(--muted)">NO DATA</span></div>
+        <div style="display:flex;align-items:center;gap:4px"><div style="width:12px;height:12px;background:repeating-linear-gradient(45deg, rgba(var(--muted-rgb),0.35), rgba(var(--muted-rgb),0.35) 3px, rgba(var(--muted-rgb),0.15) 3px, rgba(var(--muted-rgb),0.15) 6px);border-radius:2px"></div><span style="font-family:DM Mono,monospace;font-size:9px;color:var(--muted)">LEAVE</span></div>
+        <div style="display:flex;align-items:center;gap:4px"><div class="notes-hatch" style="width:12px;height:12px;background:var(--accent2);border-radius:2px"></div><span style="font-family:DM Mono,monospace;font-size:9px;color:var(--muted)">NOTES PRESENT</span></div>
       </div>
     </div>
   </div>
@@ -1907,6 +1912,10 @@ function renderWeek() {
     const meta = document.createElement('div');
     meta.className = 'week-meta';
     meta.textContent = (cases ? cases + ' cases' : '\u2014') + (rawH ? ' \u00b7 ' + rawH + 'h' : '');
+    if (hasDayNotes(dayData)) {
+      track.classList.add('notes-hatch');
+      meta.textContent += ' · Notes';
+    }
  
     barWrap.appendChild(track);
     barWrap.appendChild(meta);
@@ -2486,6 +2495,10 @@ function renderDowChart() {
   ctx.setLineDash([3, 3]); ctx.stroke(); ctx.setLineDash([]);
 }
  
+function hasDayNotes(dayData) {
+  return typeof dayData?.notes === 'string' && dayData.notes.trim().length > 0;
+}
+
 // ── Calendar heatmap ─────────────────────────────────────────────────────
 function renderCalendar() {
   const el = document.getElementById('calendarGrid');
@@ -2546,6 +2559,8 @@ function renderCalendar() {
       const cell = document.createElement('div');
       cell.className = 'cal-cell';
  
+      const hasNotes = hasDayNotes(dayData);
+      if (hasNotes) cell.classList.add('notes-hatch');
       let bg = 'var(--border)';
       let tip = key + ': no data';
  
@@ -2553,7 +2568,7 @@ function renderCalendar() {
         bg = 'repeating-linear-gradient(45deg, rgba(var(--muted-rgb),0.35), rgba(var(--muted-rgb),0.35) 3px, rgba(var(--muted-rgb),0.15) 3px, rgba(var(--muted-rgb),0.15) 6px)';
         tip = key + ': ' + getLeaveLabel(key) + ' (excluded from averages)';
         cell.style.background = bg;
-        cell.setAttribute('data-tip', tip);
+        cell.setAttribute('data-tip', tip + (hasNotes ? ' · Notes present' : ''));
         cell.addEventListener('click', () => { setActiveDate(key); switchTab('log'); });
         grid.appendChild(cell);
         continue;
@@ -2578,7 +2593,7 @@ function renderCalendar() {
       }
  
       cell.style.background = bg;
-      cell.setAttribute('data-tip', tip);
+      cell.setAttribute('data-tip', tip + (hasNotes ? ' · Notes present' : ''));
       cell.addEventListener('click', () => { setActiveDate(key); switchTab('log'); });
       grid.appendChild(cell);
     }
@@ -2844,4 +2859,3 @@ initFirebase();
 </script>
 </body>
 </html>
- 
